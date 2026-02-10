@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>优赛泰科技 - 全量营养素处方系统</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #00695c;
+            --primary-dark: #004d40;
+            --bg-color: #f0f2f5;
+            --radius: 8px;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: var(--bg-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部导航 */
+        .app-header {
+            background: #fff; height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); z-index: 100; flex-shrink: 0;
+        }
+        .brand { color: var(--primary); font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+        .tab-btn { font-size: 0.9rem; color: #555; cursor: pointer; padding: 6px 14px; border-radius: 20px; transition: 0.2s; background: #f5f5f5; border: 1px solid #eee; }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* 布局框架 */
+        .layout-container { flex: 1; display: flex; padding: 16px; gap: 16px; overflow: hidden; position: relative; }
+
+        /* PC 左侧边栏 */
+        .sidebar { width: 260px; background: white; border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .nav-item { padding: 12px 16px; cursor: pointer; border-left: 4px solid transparent; font-size: 0.85rem; border-bottom: 1px solid #f9f9f9; transition: 0.1s; }
+        .nav-item:hover { background: #f4f4f4; }
+        .nav-item.active { background: #e0f2f1; border-left-color: var(--primary); color: var(--primary); font-weight: 600; }
+
+        /* 手机顶部导航 */
+        .mobile-nav-scroll { display: none; overflow-x: auto; white-space: nowrap; background: white; padding: 10px 16px; border-bottom: 1px solid #eee; flex-shrink: 0; }
+        .m-pill { display: inline-block; padding: 6px 14px; margin-right: 8px; background: #f5f5f5; border-radius: 20px; font-size: 13px; color: #666; border: 1px solid transparent; }
+        .m-pill.active { background: var(--primary); color: white; }
+
+        /* 中间内容区 */
+        .main-content { flex: 1; background: white; border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .content-scroll { flex: 1; overflow-y: auto; }
+
+        /* 原料列表行 */
+        .prod-row { padding: 10px 16px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; transition: 0.1s; }
+        .prod-row:hover { background: #fafafa; }
+        .prod-name-cn { font-weight: 600; font-size: 0.95rem; color: #333; }
+        .prod-name-en { font-size: 0.75rem; color: #888; margin-top: 1px; }
+        .prod-ref { font-size: 0.75rem; color: #00695c; background: #e0f2f1; padding: 1px 6px; border-radius: 4px; display: inline-block; margin-top: 3px; }
+        
+        .btn-add { 
+            width: 32px; height: 32px; border-radius: 50%; border: 1px solid #ddd; 
+            display: flex; align-items: center; justify-content: center; color: var(--primary); cursor: pointer; transition: 0.2s;
+        }
+        .btn-add.selected { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* PC 右侧购物车 */
+        .cart-panel { width: 300px; background: white; border-radius: var(--radius); display: flex; flex-direction: column; border-top: 4px solid var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .cart-item { padding: 8px 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+        .cart-item:hover { background: #f9f9f9; }
+
+        /* 档案卡片 */
+        .history-card { background: white; border-radius: 8px; padding: 15px; margin-bottom: 10px; border: 1px solid #eee; cursor: pointer; position: relative; transition: 0.2s; }
+        .history-card:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+
+        /* 底部操作栏 */
+        .footer-bar { background: white; height: 60px; border-top: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0; z-index: 200; }
+
+        /* 响应式适配 */
+        @media (max-width: 768px) {
+            .sidebar, .cart-panel { display: none; }
+            .mobile-nav-scroll { display: block; }
+            .layout-container { padding: 0; flex-direction: column; gap: 0; }
+            .main-content { border-radius: 0; box-shadow: none; border-top: 1px solid #eee; }
+            .app-header { padding: 0 12px; }
+            .brand span { font-size: 0.95rem; }
+            .prod-row { padding: 12px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="brand">
+            <i class="fas fa-file-medical-alt"></i>
+            <span>优赛泰 USciTech</span>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="tab-btn active" id="tab-create" onclick="switchMainTab('create')">
+                <i class="fas fa-plus me-1"></i>开方
+            </div>
+            <div class="tab-btn" id="tab-history" onclick="switchMainTab('history')">
+                <i class="fas fa-folder-open me-1"></i>档案
+            </div>
+        </div>
+    </header>
+
+    <div class="mobile-nav-scroll" id="mobile-nav"></div>
+
+    <div id="page-create" style="display: flex; flex: 1; flex-direction: column; overflow: hidden;">
+        
+        <div class="layout-container" id="view-step-1">
+            <div class="sidebar">
+                <div class="p-3 bg-light border-bottom fw-bold small text-muted">原料分类 (14类全量)</div>
+                <div class="content-scroll" id="pc-sidebar"></div>
+            </div>
+            <div class="main-content">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white sticky-top">
+                    <span class="fw-bold text-dark" id="cat-title">分类</span>
+                    <span class="badge bg-light text-dark border" id="cat-count">0</span>
+                </div>
+                <div class="content-scroll" id="product-list"></div>
+            </div>
+            <div class="cart-panel">
+                <div class="p-3 border-bottom bg-light fw-bold small d-flex justify-content-between">
+                    <span>已选清单</span>
+                    <span id="pc-cart-badge" class="badge bg-primary rounded-pill">0</span>
+                </div>
+                <div class="content-scroll" id="pc-cart-list">
+                    <div class="text-center text-muted mt-5 small">请从中间列表选择</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="layout-container d-none" id="view-step-2" style="background: white; overflow-y: auto; display: block;">
+            <div class="container py-3" style="max-width: 800px;">
+                <div class="card bg-light border-0 mb-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3 text-primary"><i class="fas fa-user-circle me-2"></i>患者信息 (必填)</h6>
+                        <div class="row g-2">
+                            <div class="col-4"><input type="text" class="form-control" id="p-name" placeholder="姓名"></div>
+                            <div class="col-4">
+                                <select class="form-select" id="p-gender">
+                                    <option value="男">男</option>
+                                    <option value="女">女</option>
+                                </select>
+                            </div>
+                            <div class="col-4"><input type="number" class="form-control" id="p-age" placeholder="年龄"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h6 class="fw-bold mb-3 px-1">剂量与时间设定</h6>
+                <div id="dose-list"></div>
+            </div>
+        </div>
+
+        <div class="layout-container d-none" id="view-step-3" style="background: white; overflow-y: auto; display: block;">
+            <div class="container py-4">
+                <div class="card shadow-sm mx-auto" style="max-width: 800px; border: 1px solid #ddd;" id="print-area">
+                    <div class="card-header bg-white border-bottom-0 pt-4 px-4">
+                        <div class="d-flex justify-content-between align-items-end mb-3">
+                            <h3 class="fw-bold text-dark mb-0">营养素个性化处方单</h3>
+                            <small class="text-muted">No. <span id="rx-id"></span></small>
+                        </div>
+                        <div class="row g-2 text-muted small border-top pt-3">
+                            <div class="col-3">姓名: <strong class="text-dark" id="preview-name"></strong></div>
+                            <div class="col-3">性别: <strong class="text-dark" id="preview-gender"></strong></div>
+                            <div class="col-3">年龄: <strong class="text-dark" id="preview-age"></strong></div>
+                            <div class="col-3 text-end">日期: <span id="preview-date"></span></div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0 small align-middle">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th width="5%">#</th>
+                                        <th width="35%">成分名称</th>
+                                        <th width="20%">剂量</th>
+                                        <th width="20%">服用时间</th>
+                                        <th width="20%">参考范围</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="preview-tbody"></tbody>
+                            </table>
+                        </div>
+                        <div class="p-4 border-top text-muted small d-flex justify-content-between">
+                            <span>医师/营养师签字: ________________</span>
+                            <span>优赛泰科技 (USciTech)</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4 d-flex justify-content-center gap-2 no-print">
+                    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="fas fa-print me-1"></i> 打印</button>
+                    <button class="btn btn-success px-4" onclick="saveToHistory()"><i class="fas fa-save me-1"></i> 保存并归档</button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer-bar">
+            <button class="btn btn-secondary btn-sm px-4" id="btn-prev" disabled onclick="changeStep(-1)">上一步</button>
+            <div class="d-flex gap-1" id="step-indicator">
+                <span class="badge bg-primary">1</span>
+                <span class="badge bg-light text-dark border">2</span>
+                <span class="badge bg-light text-dark border">3</span>
+            </div>
+            <button class="btn btn-primary btn-sm px-4" id="btn-next" onclick="changeStep(1)">下一步</button>
+        </footer>
+    </div>
+
+    <div id="page-history" class="d-none" style="flex: 1; overflow-y: auto; background: #f8f9fa;">
+        <div class="container py-4" style="max-width: 900px;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0">患者历史档案库</h5>
+                <button class="btn btn-success btn-sm" onclick="exportAllHistory()">
+                    <i class="fas fa-file-excel me-1"></i> 导出总表
+                </button>
+            </div>
+            <div id="history-list-container"></div>
+        </div>
+    </div>
+
+    <div id="fab-cart" style="display:none; position: fixed; bottom: 80px; right: 20px; width: 56px; height: 56px; background: var(--primary); border-radius: 50%; color: white; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,105,92,0.4); z-index:900; cursor:pointer;" onclick="showMobileCart()">
+        <i class="fas fa-shopping-basket" style="font-size:20px"></i>
+        <span id="mobile-badge" style="position: absolute; top:-2px; right:-2px; background: #d32f2f; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; display: flex; align-items: center; justify-content: center; border:2px solid white;">0</span>
+    </div>
+
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-scrollable modal-bottom">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title">已选原料清单</h6>
+                    <button class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-0" id="mobile-cart-list"></div>
+                <div class="modal-footer py-2">
+                    <button class="btn btn-primary w-100 btn-sm" data-bs-dismiss="modal">关闭继续选择</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="historyDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-light py-2">
+                    <h6 class="modal-title">档案详情</h6>
+                    <button class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="p-3 bg-white border-bottom small">
+                        <div class="row">
+                            <div class="col-4">姓名: <strong id="h-name"></strong></div>
+                            <div class="col-4">日期: <strong id="h-date"></strong></div>
+                            <div class="col-4">数量: <strong id="h-count"></strong></div>
+                        </div>
+                    </div>
+                    <table class="table table-striped mb-0 small">
+                        <thead class="table-dark"><tr><th>成分</th><th>剂量</th><th>时间</th></tr></thead>
+                        <tbody id="h-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer py-2">
+                    <button class="btn btn-danger btn-sm" onclick="deleteHistoryItem()">删除档案</button>
+                    <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ==========================================
+    // 1. 全量数据库 (基于 Sheet1 全部数据)
+    // ==========================================
+    const fullDB = [
+        {
+            name: "Amino Acid", cn: "氨基酸",
+            items: [
+                {n:"Glycine", c:"甘氨酸", d:"100 (mg)"},
+                {n:"L-Alanine", c:"丙氨酸", d:"100 (mg)"},
+                {n:"L-Arginine", c:"精氨酸", d:"200-1000 (mg)"},
+                {n:"L-Aspartic Acid", c:"天门冬氨酸", d:"100 (mg)"},
+                {n:"L-Carnitine", c:"左旋肉碱", d:"500-1000 (mg)"},
+                {n:"L-Carnosine", c:"肌肽", d:"100-1000 (mg)"},
+                {n:"L-Citrulline", c:"瓜氨酸", d:"500-800 (mg)"},
+                {n:"L-Cysteine", c:"半胱氨酸", d:"200-500 (mg)"},
+                {n:"L-Cystine", c:"半胱氨", d:"100 (mg)"},
+                {n:"L-Glutamic Acid", c:"谷氨酸", d:"100 (mg)"},
+                {n:"L-Glutamine", c:"谷氨酰胺", d:"100 (mg)"},
+                {n:"L-Glutathione", c:"谷胱甘肽", d:"250-1000 (mg)"},
+                {n:"L-Histidine", c:"组氨酸", d:"500 (mg)"},
+                {n:"L-Isoleucine", c:"异亮氨酸", d:"200-500 (mg)"},
+                {n:"L-Leucine", c:"异亮氨赖氨酸", d:"300-700 (mg)"},
+                {n:"L-Lysine", c:"赖氨酸", d:"100-250 (mg)"},
+                {n:"L-Methionine", c:"蛋氨酸", d:"100 (mg)"},
+                {n:"L-Ornithine", c:"鸟氨酸", d:"200-500 (mg)"},
+                {n:"L-Phenylalanine", c:"苯丙氨酸", d:"100 (mg)"},
+                {n:"L-Theanine", c:"茶氨酸", d:"100 (mg)"},
+                {n:"L-Threonine", c:"苏氨酸", d:"350-1000 (mg)"},
+                {n:"L-Tryptophan", c:"色氨酸", d:"100-1000 (mg)"},
+                {n:"L-Tyrosine", c:"酪氨酸", d:"100 (mg)"},
+                {n:"L-Valine Taurine", c:"缬氨酸牛硫酸", d:"200-500 (mg)"}
+            ]
+        },
+        {
+            name: "Antioxidants", cn: "抗氧化剂",
+            items: [
+                {n:"Alpha Lipoic Acid", c:"α-硫辛酸", d:"100-200 (mg)"},
+                {n:"Apple Extract", c:"苹果提取物", d:"100-200 (mg)"},
+                {n:"Astaxanthin", c:"虾青素", d:"2-6 (mg)"},
+                {n:"Astragalus", c:"黄芪", d:"100 (mg)"},
+                {n:"Beta Carotene", c:"β-胡萝卜素", d:"15-30 (mg)"},
+                {n:"Chlorophyll", c:"叶绿素", d:"100 (mg)"},
+                {n:"Coenzyme Q10", c:"辅酶Q10", d:"30-100 (mg)"},
+                {n:"Emblic Extract", c:"余甘子提取物", d:"100 (mg)"},
+                {n:"Grape Seed Extract", c:"葡萄籽提取物", d:"300 (mg)"},
+                {n:"Green Tea Extract", c:"绿茶提取物", d:"300-1500 (mg)"},
+                {n:"Lycopene", c:"番茄红素", d:"20 (mg)"},
+                {n:"Mixed Carotenoids", c:"混合类胡萝卜素", d:"100 (mg)"},
+                {n:"N-Acetyl-L-Cysteine", c:"NAC", d:"100-500 (mg)"},
+                {n:"Opti Berry", c:"光学浆果", d:"60 (mg)"},
+                {n:"Pine Bark Extract", c:"松树皮提取物", d:"50-360 (mg)"},
+                {n:"Pomegranate", c:"石榴", d:"100-250 (mg)"},
+                {n:"Resveratrol", c:"白藜芦醇", d:"100-250 (mg)"},
+                {n:"Rosemary", c:"迷迭香", d:"30-50 (mg)"},
+                {n:"Saberry", c:"余甘子提取物", d:"200 (mg)"},
+                {n:"Seabuckthorn", c:"沙棘", d:"400-1000 (mg)"},
+                {n:"Silymarin Phytosome", c:"水飞蓟素植物组分", d:"120-360 (mg)"}
+            ]
+        },
+        {
+            name: "Herbal & Phyto", cn: "草本与植物提取物",
+            items: [
+                {n:"Ashwagandha Extract", c:"南非醉茄提取物", d:"150-450 (mg)"},
+                {n:"Bilberry", c:"越橘", d:"60-80 (mg)"},
+                {n:"Bioperine", c:"黑胡椒素", d:"50-100 (mg)"},
+                {n:"Black Cohosh", c:"黑升麻", d:"80 (mg)"},
+                {n:"Boswellia Phytosome", c:"乳香植物组分", d:"100-300 (mg)"},
+                {n:"Butea Superba", c:"红葛根提取物", d:"100 (mg)"},
+                {n:"Cinnamon Extract", c:"肉桂提取物", d:"100-300 (mg)"},
+                {n:"Citrus Bioflavonoids", c:"柑橘类生物类黄酮", d:"300-1000 (mg)"},
+                {n:"Curcumin C3", c:"姜黄素C3", d:"500-1000 (mg)"},
+                {n:"Dong Quai Extract", c:"当归提取物", d:"500-1000 (mg)"},
+                {n:"Gamma Oryzanol", c:"谷维素", d:"600 (mg)"},
+                {n:"Garlic Extract", c:"大蒜提取物", d:"600 (mg)"},
+                {n:"Goji Berry Extract", c:"枸杞提取物", d:"10-30 (mg)"},
+                {n:"Hawthorn Extract", c:"山楂提取物", d:"100 (mg)"},
+                {n:"Indole-3-Carbinol", c:"吲哚-3-甲醇", d:"300 (mg)"},
+                {n:"Jiaogulan Extract", c:"绞股蓝提取物", d:"100-500 (mg)"},
+                {n:"Licorice Extract", c:"甘草提取物", d:"500-4000 (mg)"},
+                {n:"Lutein", c:"叶黄素", d:"120-400 (mg)"},
+                {n:"Mucuna Prureins", c:"刺毛黧豆提取物", d:"200 (mg)"},
+                {n:"Opextan", c:"橄榄提取物", d:"160 (mg)"},
+                {n:"Policosanol", c:"甘蔗普利醇", d:"10-20 (mg)"},
+                {n:"Pueraria Mirifica", c:"野葛根提取物", d:"100 (mg)"},
+                {n:"Saw Palmetto", c:"锯棕榈", d:"320 (mg)"},
+                {n:"Soy Isoflavone", c:"大豆异黄酮", d:"400-640 (mg)"},
+                {n:"Soy Peptide", c:"大豆肽", d:"500-1000 (mg)"},
+                {n:"St.John's Wort", c:"圣约翰草", d:"100-300 (mg)"}
+            ]
+        },
+        {
+            name: "Bone & Joint", cn: "骨关节支撑",
+            items: [
+                {n:"Chondroitin SCP", c:"软骨素SCP", d:"800-1200 (mg)"},
+                {n:"Glucosamine HCl", c:"葡糖胺盐酸盐", d:"500-1500 (mg)"},
+                {n:"UC-II", c:"非变性II型胶原", d:"40 (mg)"}
+            ]
+        },
+        {
+            name: "Brain Support", cn: "大脑支持",
+            items: [
+                {n:"Bacopin", c:"假马齿苋", d:"100 (mg)"},
+                {n:"Citicoline", c:"胞磷胆碱", d:"500-1000 (mg)"},
+                {n:"GABA", c:"GABA", d:"100-500 (mg)"},
+                {n:"Ginkgo Serine", c:"银杏丝氨酸", d:"60-120 (mg)"},
+                {n:"Lecithin", c:"卵磷脂", d:"500 (mg)"}
+            ]
+        },
+        {
+            name: "Minerals", cn: "矿物质",
+            items: [
+                {n:"Boron Chelate", c:"硼螯合物", d:"1 (mg)"},
+                {n:"Calcium Chelate", c:"螯合钙", d:"800-1000 (mg)"},
+                {n:"Calcium L-THREONATE", c:"L-苏氨酸钙", d:"1000 (mg)"},
+                {n:"Chromium Chelate", c:"铬螯合物", d:"50-200 (mcg)"},
+                {n:"Chromium Picolinate", c:"吡啶甲酸铬", d:"50-200 (mcg)"},
+                {n:"Copper Chelate", c:"铜螯合物", d:"2 (mg)"},
+                {n:"Iodine", c:"碘(碘化钾)", d:"150 (mcg)"},
+                {n:"Iron Chelate", c:"铁螯合物", d:"15 (mg)"},
+                {n:"Magnesium Chelate", c:"镁螯合物", d:"250-350 (mg)"},
+                {n:"Manganese Chelate", c:"锰螯合物", d:"4 (mg)"},
+                {n:"Molybdenum Chelate", c:"钼螯合物", d:"100 (mcg)"},
+                {n:"Phosphorus Chelate", c:"磷螯合物", d:"100 (mg)"},
+                {n:"Potassium Citrate", c:"柠檬酸钾", d:"600 (mg)"},
+                {n:"Selenium Chelate", c:"硒螯合物", d:"200 (mcg)"},
+                {n:"Vanadium Chelate", c:"钒螯合物", d:"20 (mcg)"},
+                {n:"Zinc Chelate", c:"锌螯合物", d:"20-30 (mg)"}
+            ]
+        },
+        {
+            name: "Immune", cn: "免疫支撑",
+            items: [
+                {n:"Beta Glucan", c:"β-葡聚糖", d:"210-500 (mg)"},
+                {n:"Echinacea", c:"紫锥菊", d:"100 (mg)"},
+                {n:"Reishi Extract", c:"灵芝提取物", d:"100-3000 (mg)"},
+                {n:"Phytosterol", c:"植物甾醇", d:"800-1000 (mg)"},
+                {n:"Raspberry Ketone", c:"树莓酮", d:"500 (mg)"},
+                {n:"Red Yeast Rice", c:"红曲米提取物", d:"600-1200 (mg)"},
+                {n:"Senna Extract", c:"番泻叶提取物", d:"50 (mg)"},
+                {n:"Spirulina", c:"螺旋藻", d:"100-2000 (mg)"}
+            ]
+        },
+        {
+            name: "Hair Support", cn: "头发支持",
+            items: [
+                {n:"Brewer Yeast", c:"啤酒酵母", d:"500-3000 (mg)"},
+                {n:"Horsetail", c:"马尾草", d:"300-6000 (mg)"},
+                {n:"Millet", c:"小米提取物", d:"100 (mg)"}
+            ]
+        },
+        {
+            name: "Weight & Glucose", cn: "体重与血糖管理",
+            items: [
+                {n:"Black Ginger Extract", c:"黑姜提取物", d:"500-3000 (mg)"},
+                {n:"Black Ginger (Japan)", c:"黑姜提取物(日本)", d:"150-300 (mg)"},
+                {n:"Cactus Extract", c:"仙人掌提取物", d:"150-300 (mg)"},
+                {n:"Capsicum Extract", c:"辣椒提取物", d:"50-100 (mg)"},
+                {n:"Chitoglucan", c:"甲壳葡聚糖", d:"300 (mg)"},
+                {n:"Chitosan", c:"壳聚糖", d:"500-1000 (mg)"},
+                {n:"Conjugated Linoleic Acids", c:"共轭亚油酸", d:"800 (mg)"},
+                {n:"Fabenol", c:"白芸豆提取物", d:"100-500 (mg)"},
+                {n:"Forslean", c:"毛喉鞘蕊花", d:"50-500 (mg)"},
+                {n:"Garcinia Cambogia", c:"藤黄提取物", d:"500-1500 (mg)"},
+                {n:"Green Coffee Bean", c:"绿咖啡豆", d:"700 (mg)"},
+                {n:"Guarana", c:"瓜拉纳", d:"150-1000 (mg)"},
+                {n:"Instant Dried Coffee", c:"速溶干咖啡", d:"500 (mg)"},
+                {n:"Konjac Extract", c:"魔芋提取物", d:"500-3000 (mg)"},
+                {n:"MK-7", c:"维生素K2", d:"90 (mcg)"},
+                {n:"Modified Citrus Pectin", c:"改性柑橘果胶", d:"500 (mg)"},
+                {n:"MSM", c:"甲基磺酰甲烷", d:"1000 (mg)"},
+                {n:"NAD+ Cell Regenerator", c:"NAD+ 细胞修复", d:"100 (mg)"},
+                {n:"Nattokinase", c:"纳豆激酶", d:"2000 (FU)"},
+                {n:"Nexabiotic Probiotic", c:"益生菌", d:"2 (caps)"},
+                {n:"Niacin Flush-Free", c:"无潮红烟酸", d:"500 (mg)"},
+                {n:"No Flush Niacin", c:"无潮红烟酸", d:"800 (mg)"},
+                {n:"Omacor", c:"鱼油", d:"1000 (mg)"},
+                {n:"Optimized Carnitine", c:"优化肉碱", d:"1-2 (caps)"},
+                {n:"Orlistat", c:"奥利司他", d:"120 (mg)"},
+                {n:"Pantethine", c:"泛硫乙胺", d:"450 (mg)"},
+                {n:"Peak ATP", c:"高效ATP", d:"1-2 (caps)"},
+                {n:"Phosphatidyl Choline", c:"磷脂酰胆碱", d:"420 (mg)"},
+                {n:"PQQ Caps", c:"PQQ", d:"20 (mg)"},
+                {n:"Pregnenolone", c:"孕烯醇酮 100", d:"100 (mg)"},
+                {n:"Pregnenolone", c:"孕烯醇酮 50", d:"50 (mg)"},
+                {n:"Progesterone", c:"黄体酮", d:"100 (mg)"},
+                {n:"Pumpkin Seed Oil", c:"南瓜籽油", d:"1000 (mg)"},
+                {n:"Quercetin", c:"槲皮素", d:"500 (mg)"},
+                {n:"Red Grape Extract", c:"红葡萄提取物", d:"50 (mg)"},
+                {n:"Relora", c:"Relora", d:"300 (mg)"},
+                {n:"Remifemin", c:"黑升麻", d:"2 (tablets)"},
+                {n:"Rhodiola Extract", c:"红景天提取物", d:"500 (mg)"},
+                {n:"SAM-e", c:"S-腺苷甲硫氨酸 200", d:"200 (mg)"},
+                {n:"SAM-e", c:"S-腺苷甲硫氨酸 400", d:"400 (mg)"},
+                {n:"Shark Liver Oil", c:"鲨鱼肝油", d:"1000 (mg)"},
+                {n:"Skin Phytoceramides", c:"植物神经酰胺", d:"350 (mg)"},
+                {n:"Sulforaphane", c:"萝卜硫素", d:"30 (mg)"},
+                {n:"Super Selenium", c:"超级硒", d:"1 (cap)"},
+                {n:"Super Ubiquinol CoQ10", c:"泛醇Q10", d:"100 (mg)"},
+                {n:"Super-Absorbable CoQ10", c:"高吸收Q10", d:"1 (softgel)"},
+                {n:"SOD", c:"超氧化物歧化酶", d:"250 (mg)"},
+                {n:"Thyroid", c:"甲状腺支持", d:"60 (mg)"},
+                {n:"TMG", c:"甜菜碱", d:"1000 (mg)"},
+                {n:"Transfer Factor", c:"转移因子", d:"2 (caps)"},
+                {n:"Vitamin D3", c:"维生素D3", d:"1000-10000 (IU)"},
+                {n:"Vitamin K1", c:"维生素K1", d:"100 (mcg)"},
+                {n:"Zinc-Carnosine", c:"锌-肌肽", d:"150 (mg)"}
+            ]
+        },
+        {
+            name: "Skin Support", cn: "皮肤支持",
+            items: [
+                {n:"Acerola Cherry", c:"针叶樱桃(维C)", d:"1000-3000 (mg)"},
+                {n:"Collagen Peptide", c:"胶原肽", d:"1000-10000 (mg)"},
+                {n:"Collagen Tri-Peptide", c:"胶原三肽", d:"1000-3000 (mg)"},
+                {n:"Crovit P", c:"栀子果提取物", d:"10-15 (mg)"},
+                {n:"Enzyme-Treated Mandarin", c:"酶处理柑橘", d:"100-200 (mg)"},
+                {n:"Pineapple Ceramide", c:"菠萝神经酰胺", d:"30-60 (mg)"},
+                {n:"Salmon Placenta", c:"三文鱼胎盘", d:"100-500 (mg)"},
+                {n:"Tuna Elastin", c:"金枪鱼弹性蛋白", d:"150 (mg)"}
+            ]
+        },
+        {
+            name: "Vitamins", cn: "维生素",
+            items: [
+                {n:"D-Alpha Tocopheryl", c:"D-α-生育酚", d:"400 (IU)"},
+                {n:"D-Gamma Tocopherol", c:"D-γ-生育酚", d:"100 (IU)"},
+                {n:"Inositol", c:"肌醇", d:"50-100 (mg)"},
+                {n:"Tocotrienol", c:"生育三烯酚", d:"30-50 (mg)"},
+                {n:"Vitamin A", c:"维生素A", d:"2000 (IU)"},
+                {n:"Vitamin B1", c:"维生素B1", d:"10 (mg)"},
+                {n:"Vitamin B12", c:"维生素B12", d:"10 (mcg)"},
+                {n:"Vitamin B2", c:"维生素B2", d:"5 (mg)"},
+                {n:"Vitamin B3", c:"维生素B3", d:"10 (mg)"},
+                {n:"Vitamin B5", c:"维生素B5", d:"10 (mg)"},
+                {n:"Vitamin B6", c:"维生素B6", d:"10 (mg)"},
+                {n:"Vitamin B9", c:"叶酸", d:"400 (mcg)"},
+                {n:"Vitamin C", c:"维生素C", d:"60-1000 (mg)"},
+                {n:"Vitamin D3", c:"维生素D3", d:"400-10000 (IU)"},
+                {n:"Vitamin H", c:"生物素", d:"300 (mcg)"}
+            ]
+        },
+        {
+            name: "Energy Support", cn: "能量支持",
+            items: [
+                {n:"Cordyceps Polysaccharide", c:"虫草多糖", d:"250-500 (mg)"},
+                {n:"Ginseng", c:"人参", d:"100-200 (mg)"},
+                {n:"Maca", c:"玛卡", d:"500-4000 (mg)"},
+                {n:"MCT", c:"中链甘油三酯", d:"100 (mg)"},
+                {n:"Oyster Extract", c:"牡蛎提取物", d:"200 (mg)"},
+                {n:"Sanqi Extract", c:"三七提取物", d:"200-400 (mg)"},
+                {n:"Tongkat Ali Extract", c:"东革阿里", d:"250-500 (mg)"}
+            ]
+        },
+        {
+            name: "Eyes Support", cn: "眼部支持",
+            items: [
+                {n:"Marigold Extract", c:"万寿菊提取物", d:"100 (mg)"},
+                {n:"Cassis Polyphenol", c:"黑醋栗多酚", d:"100 (mg)"},
+                {n:"Zeaxanthin", c:"玉米黄质", d:"10 (mg)"}
+            ]
+        },
+        {
+            name: "Fiber & Digestive", cn: "纤维与消化支持",
+            items: [
+                {n:"Artichoke", c:"洋蓟", d:"100-250 (mg)"},
+                {n:"Digezyme", c:"复合消化酶", d:"150-500 (mg)"},
+                {n:"Fenugreek", c:"胡芦巴", d:"100 (mg)"},
+                {n:"Fiber FOS", c:"低聚果糖", d:"1000-3000 (mg)"},
+                {n:"Psyllium Husk", c:"车前子壳", d:"200-300 (mg)"},
+                {n:"Ginger Extract", c:"姜提取物", d:"250-1000 (mg)"},
+                {n:"Gum Acacia", c:"阿拉伯胶", d:"100-3000 (mg)"},
+                {n:"Lactobacillus", c:"嗜酸乳杆菌", d:"10-50 (mg)"}
+            ]
+        }
+    ];
+
+    // ================= 状态管理 =================
+    let state = {
+        step: 1,
+        selected: [], // Array of {uid, catName, item, parsed, userDose, userTime}
+        history: JSON.parse(localStorage.getItem('usci_history_full') || '[]')
+    };
+
+    let cartModal = null;
+    let historyModal = null;
+    let currentHistoryId = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initApp();
+        cartModal = new bootstrap.Modal(document.getElementById('cartModal'));
+        historyModal = new bootstrap.Modal(document.getElementById('historyDetailModal'));
+        // 手机端显示浮动购物车
+        if(window.innerWidth <= 768) {
+            document.getElementById('fab-cart').style.display = 'flex';
+        }
+    });
+
+    function initApp() {
+        // 渲染 PC 侧边栏
+        document.getElementById('pc-sidebar').innerHTML = fullDB.map((cat, i) => `
+            <div class="nav-item" id="nav-pc-${i}" onclick="loadCat(${i})">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div style="font-size:0.9rem">${cat.cn}</div>
+                        <div style="font-size:0.75rem; color:#999">${cat.name}</div>
+                    </div>
+                    <span class="badge bg-light text-secondary rounded-pill border">${cat.items.length}</span>
+                </div>
+            </div>
+        `).join('');
+
+        // 渲染 Mobile 顶部导航
+        document.getElementById('mobile-nav').innerHTML = fullDB.map((cat, i) => `
+            <div class="m-pill" id="nav-m-${i}" onclick="loadCat(${i})">${cat.cn}</div>
+        `).join('');
+
+        loadCat(0);
+        renderHistoryList();
+    }
+
+    function loadCat(index) {
+        // 样式激活
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.m-pill').forEach(el => el.classList.remove('active'));
+        document.getElementById(`nav-pc-${index}`).classList.add('active');
+        document.getElementById(`nav-m-${index}`).classList.add('active');
+        document.getElementById(`nav-m-${index}`).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+
+        const cat = fullDB[index];
+        document.getElementById('cat-title').innerText = cat.cn;
+        document.getElementById('cat-count').innerText = `${cat.items.length} 种`;
+
+        // 渲染产品列表
+        const list = document.getElementById('product-list');
+        list.innerHTML = cat.items.map((item, idx) => {
+            const uid = `${index}-${idx}`;
+            const isSel = state.selected.some(s => s.uid === uid);
+            return `
+            <div class="prod-row">
+                <div style="flex:1">
+                    <div class="prod-name-cn">${item.c}</div>
+                    <div class="prod-name-en">${item.n}</div>
+                    <div class="prod-ref">${item.d}</div>
+                </div>
+                <div class="btn-add ${isSel ? 'selected' : ''}" onclick="toggleItem('${uid}', ${index}, ${idx})">
+                    <i class="fas ${isSel ? 'fa-check' : 'fa-plus'}"></i>
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+
+    function toggleItem(uid, catIdx, itemIdx) {
+        const exists = state.selected.find(s => s.uid === uid);
+        if (exists) {
+            state.selected = state.selected.filter(s => s.uid !== uid);
+        } else {
+            const cat = fullDB[catIdx];
+            const item = cat.items[itemIdx];
+            const parsed = parseDose(item.d);
+            state.selected.push({
+                uid: uid,
+                catName: cat.cn,
+                item: item,
+                parsed: parsed,
+                userDose: parsed.def,
+                userTime: '早上'
+            });
+        }
+        updateCart();
+        loadCat(catIdx); // 刷新当前列表状态
+    }
+
+    function updateCart() {
+        const count = state.selected.length;
+        document.getElementById('pc-cart-badge').innerText = count;
+        document.getElementById('mobile-badge').innerText = count;
+        
+        const html = count === 0 ? '<div class="text-center text-muted mt-5 small">暂无选择</div>' : 
+            state.selected.map(s => `
+                <div class="cart-item">
+                    <div>
+                        <div class="fw-bold">${s.item.c}</div>
+                        <div class="small text-muted">${s.item.n}</div>
+                    </div>
+                    <i class="fas fa-times text-danger" style="cursor:pointer" onclick="toggleItem('${s.uid}', ${s.uid.split('-')[0]}, ${s.uid.split('-')[1]})"></i>
+                </div>
+            `).join('');
+
+        document.getElementById('pc-cart-list').innerHTML = html;
+        document.getElementById('mobile-cart-list').innerHTML = html;
+        document.getElementById('btn-next').disabled = count === 0;
+    }
+
+    function parseDose(str) {
+        let min=0, max=0, unit="mg", def=0;
+        const nums = str.match(/(\d+)/g);
+        
+        if (str.includes("IU")) unit = "IU";
+        else if (str.includes("mcg")) unit = "mcg";
+        else if (str.includes("caps") || str.includes("softgel") || str.includes("tablet")) unit = "粒/片";
+        else if (str.includes("FU")) unit = "FU";
+        else if (str.includes("CFU")) unit = "CFU";
+        
+        if (nums) {
+            if (nums.length >= 2 && str.includes('-')) {
+                min = parseFloat(nums[0]); max = parseFloat(nums[1]); 
+                def = Math.floor((min+max)/2);
+            } else {
+                min = parseFloat(nums[0]); def = min;
+            }
+        }
+        return { min, max, unit, def };
+    }
+
+    // Step 2: 剂量与时间
+    function renderDoseList() {
+        document.getElementById('dose-list').innerHTML = state.selected.map(s => `
+            <div class="card mb-2 border-0 shadow-sm">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-bold text-dark">${s.item.c}</span>
+                        <span class="badge bg-light text-secondary border">${s.catName}</span>
+                    </div>
+                    <div class="row g-2 align-items-center">
+                        <div class="col-6">
+                            <label class="small text-muted mb-1">剂量 (${s.parsed.unit})</label>
+                            <input type="number" class="form-control form-control-sm" value="${s.userDose}" onchange="updateVal('${s.uid}', 'dose', this.value)">
+                        </div>
+                        <div class="col-6">
+                            <label class="small text-muted mb-1">服用时间</label>
+                            <select class="form-select form-select-sm" onchange="updateVal('${s.uid}', 'time', this.value)">
+                                <option value="早上" ${s.userTime==='早上'?'selected':''}>早上</option>
+                                <option value="中午" ${s.userTime==='中午'?'selected':''}>中午</option>
+                                <option value="晚上" ${s.userTime==='晚上'?'selected':''}>晚上</option>
+                                <option value="随餐" ${s.userTime==='随餐'?'selected':''}>随餐</option>
+                                <option value="睡前" ${s.userTime==='睡前'?'selected':''}>睡前</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="fas fa-info-circle me-1"></i>参考范围: ${s.item.d}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function updateVal(uid, type, val) {
+        const item = state.selected.find(s => s.uid === uid);
+        if (type === 'dose') item.userDose = val;
+        if (type === 'time') item.userTime = val;
+    }
+
+    // Step 3: 预览与导出
+    function renderPreview() {
+        document.getElementById('rx-id').innerText = Date.now().toString().slice(-6);
+        document.getElementById('preview-name').innerText = document.getElementById('p-name').value || '未填写';
+        document.getElementById('preview-gender').innerText = document.getElementById('p-gender').value;
+        document.getElementById('preview-age').innerText = document.getElementById('p-age').value || '-';
+        document.getElementById('preview-date').innerText = new Date().toLocaleDateString();
+
+        document.getElementById('preview-tbody').innerHTML = state.selected.map((s, i) => `
+            <tr>
+                <td class="text-center">${i+1}</td>
+                <td>
+                    <div class="fw-bold">${s.item.c}</div>
+                    <div class="text-muted small">${s.item.n}</div>
+                </td>
+                <td class="fw-bold text-primary">${s.userDose} ${s.parsed.unit}</td>
+                <td class="fw-bold text-success">${s.userTime}</td>
+                <td class="text-muted small">${s.item.d}</td>
+            </tr>
+        `).join('');
+    }
+
+    // === 档案管理 ===
+    function saveToHistory() {
+        const name = document.getElementById('p-name').value;
+        if (!name) { alert('请输入患者姓名'); return; }
+
+        const record = {
+            id: Date.now(),
+            date: new Date().toLocaleString(),
+            name: name,
+            gender: document.getElementById('p-gender').value,
+            age: document.getElementById('p-age').value,
+            items: JSON.parse(JSON.stringify(state.selected))
+        };
+
+        state.history.unshift(record);
+        localStorage.setItem('usci_history_full', JSON.stringify(state.history));
+        
+        alert('归档成功！');
+        renderHistoryList();
+        switchMainTab('history');
+        
+        // 重置
+        state.selected = [];
+        state.step = 1;
+        updateCart();
+        loadCat(0);
+        document.getElementById('p-name').value = '';
+        document.getElementById('p-age').value = '';
+    }
+
+    function renderHistoryList() {
+        const el = document.getElementById('history-list-container');
+        if (state.history.length === 0) {
+            el.innerHTML = '<div class="text-center text-muted py-5">暂无历史档案</div>';
+            return;
+        }
+        el.innerHTML = state.history.map(h => `
+            <div class="history-card" onclick="viewHistoryDetail(${h.id})">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-bold fs-5">${h.name}</span>
+                    <span class="text-muted small">${h.date.split(' ')[0]}</span>
+                </div>
+                <div class="small text-secondary">
+                    <span class="me-2">${h.gender}</span> | 
+                    <span class="mx-2">${h.age || '-'}岁</span> | 
+                    <span class="ms-2 badge bg-primary rounded-pill">${h.items.length} 项</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function viewHistoryDetail(id) {
+        currentHistoryId = id;
+        const rec = state.history.find(h => h.id === id);
+        if (!rec) return;
+
+        document.getElementById('h-name').innerText = rec.name;
+        document.getElementById('h-date').innerText = rec.date;
+        document.getElementById('h-count').innerText = rec.items.length + ' 项';
+        
+        document.getElementById('h-tbody').innerHTML = rec.items.map(i => `
+            <tr>
+                <td>${i.item.c}</td>
+                <td class="text-primary fw-bold">${i.userDose} ${i.unit}</td>
+                <td>${i.userTime}</td>
+            </tr>
+        `).join('');
+        
+        historyModal.show();
+    }
+
+    function deleteHistoryItem() {
+        if (confirm('确定删除此档案？')) {
+            state.history = state.history.filter(h => h.id !== currentHistoryId);
+            localStorage.setItem('usci_history_full', JSON.stringify(state.history));
+            renderHistoryList();
+            historyModal.hide();
+        }
+    }
+
+    function exportAllHistory() {
+        if (state.history.length === 0) { alert('无数据'); return; }
+        
+        let csv = "\uFEFF档案ID,保存时间,姓名,性别,年龄,成分,剂量,单位,时间,参考范围\n";
+        state.history.forEach(h => {
+            h.items.forEach(item => {
+                const cleanName = item.item.c.replace(/,/g, ' ');
+                const cleanRef = item.item.d.replace(/,/g, ' ');
+                csv += `${h.id},${h.date},"${h.name}",${h.gender},${h.age},"${cleanName}",${item.userDose},"${item.unit}","${item.userTime}","${cleanRef}"\n`;
+            });
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `优赛泰_患者总表_${new Date().toISOString().slice(0,10)}.csv`;
+        link.click();
+    }
+
+    // === 视图切换 ===
+    function changeStep(dir) {
+        state.step += dir;
+        [1, 2, 3].forEach(i => document.getElementById(`view-step-${i}`).classList.add('d-none'));
+        document.getElementById(`view-step-${state.step}`).classList.remove('d-none');
+        
+        // Step Indicator
+        const badges = document.getElementById('step-indicator').children;
+        for (let i = 0; i < 3; i++) {
+            if (i + 1 === state.step) {
+                badges[i].className = 'badge bg-primary';
+                badges[i].classList.remove('text-dark', 'border');
+            } else {
+                badges[i].className = 'badge bg-light text-dark border';
+            }
+        }
+
+        // Logic
+        if (state.step === 2) renderDoseList();
+        if (state.step === 3) renderPreview();
+
+        // 手机悬浮球显隐
+        if(window.innerWidth <= 768) {
+            document.getElementById('fab-cart').style.display = (state.step === 1) ? 'flex' : 'none';
+            document.getElementById('mobile-nav').style.display = (state.step === 1) ? 'block' : 'none';
+        }
+
+        document.getElementById('btn-prev').disabled = state.step === 1;
+        const btnNext = document.getElementById('btn-next');
+        if (state.step === 3) {
+            btnNext.innerText = "完成";
+            btnNext.disabled = true;
+        } else {
+            btnNext.innerText = "下一步";
+            btnNext.disabled = false;
+        }
+    }
+
+    function switchMainTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tab-${tab}`).classList.add('active');
+
+        if (tab === 'create') {
+            document.getElementById('page-create').classList.remove('d-none');
+            document.getElementById('page-history').classList.add('d-none');
+            // Reset mobile UI
+            if(window.innerWidth <= 768 && state.step === 1) {
+                document.getElementById('fab-cart').style.display = 'flex';
+                document.getElementById('mobile-nav').style.display = 'block';
+            }
+        } else {
+            document.getElementById('page-create').classList.add('d-none');
+            document.getElementById('page-history').classList.remove('d-none');
+            renderHistoryList();
+            // Hide mobile UI in history
+            document.getElementById('fab-cart').style.display = 'none';
+            document.getElementById('mobile-nav').style.display = 'none';
+        }
+    }
+
+    function showMobileCart() { cartModal.show(); }
+</script>
+</body>
+</html>
